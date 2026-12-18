@@ -1,0 +1,137 @@
+// Schéma Prisma de GestiO (PostgreSQL hébergé sur Neon)
+// Il reprend le diagramme de classes : 8 modèles et 5 énumérations.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  RESPONSABLE
+  COACH
+}
+
+enum Filiere {
+  DEVELOPPEMENT_WEB
+  MARKETING_DIGITAL
+  DIGITAL_CREATOR
+}
+
+enum EtatOrdinateur {
+  EN_SERVICE
+  INDISPONIBLE
+}
+
+enum StatutEmprunt {
+  EN_COURS
+  CLOTURE
+}
+
+enum EtatRetour {
+  CORRECT
+  ABIME
+}
+
+model Utilisateur {
+  id           String         @id @default(cuid())
+  nom          String
+  email        String         @unique
+  motDePasse   String // haché (bcrypt)
+  role         Role           @default(COACH)
+  actif        Boolean        @default(true)
+  creeLe       DateTime       @default(now())
+  salles       Salle[]        @relation("CoachDeSalle")
+  empruntsAutorises Emprunt[] @relation("AutorisePar")
+  empruntsRecus     Emprunt[] @relation("RecuPar")
+  journal      JournalAudit[]
+}
+
+model Salle {
+  id         String        @id @default(cuid())
+  nom        String        @unique
+  filiere    Filiere
+  coachId    String?
+  coach      Utilisateur?  @relation("CoachDeSalle", fields: [coachId], references: [id])
+  apprenants Apprenant[]
+  affectations Affectation[]
+}
+
+model Apprenant {
+  id        String    @id @default(cuid())
+  matricule String    @unique
+  nom       String
+  email     String?
+  telephone String?
+  actif     Boolean   @default(true)
+  salleId   String
+  salle     Salle     @relation(fields: [salleId], references: [id])
+  emprunts  Emprunt[]
+}
+
+model Ordinateur {
+  id            String         @id @default(cuid())
+  codeInventaire String        @unique
+  numeroSerie   String?        @unique
+  marque        String?
+  modele        String?
+  description   String?
+  etat          EtatOrdinateur @default(EN_SERVICE)
+  enMaintenance Boolean        @default(false)
+  observations  String?
+  affectations  Affectation[]
+  emprunts      Emprunt[]
+}
+
+// Période pendant laquelle un ordinateur est affecté à une salle
+model Affectation {
+  id           String     @id @default(cuid())
+  ordinateurId String
+  salleId      String
+  debut        DateTime   @default(now())
+  fin          DateTime?
+  ordinateur   Ordinateur @relation(fields: [ordinateurId], references: [id])
+  salle        Salle      @relation(fields: [salleId], references: [id])
+}
+
+model Emprunt {
+  id             String        @id @default(cuid())
+  apprenantId    String
+  ordinateurId   String
+  autoriseParId  String
+  recuParId      String?
+  dateEmprunt    DateTime      @default(now())
+  retourPrevu    DateTime
+  dateRetour     DateTime?
+  motif          String?
+  accessoires    String? // ex. chargeur, housse
+  statut         StatutEmprunt @default(EN_COURS)
+  etatRetour     EtatRetour?
+  apprenant      Apprenant     @relation(fields: [apprenantId], references: [id])
+  ordinateur     Ordinateur    @relation(fields: [ordinateurId], references: [id])
+  autorisePar    Utilisateur   @relation("AutorisePar", fields: [autoriseParId], references: [id])
+  recuPar        Utilisateur?  @relation("RecuPar", fields: [recuParId], references: [id])
+
+  @@index([apprenantId, statut])
+  @@index([ordinateurId, statut])
+}
+
+model Parametre {
+  id    String @id @default(cuid())
+  cle   String @unique // ex. duree_pret_jours, heure_limite, rappel_jours
+  valeur String
+}
+
+model JournalAudit {
+  id            String       @id @default(cuid())
+  date          DateTime     @default(now())
+  action        String // ex. EMPRUNT_CREE, RESTITUTION, MODIFICATION
+  entite        String
+  entiteId      String?
+  utilisateurId String
+  utilisateur   Utilisateur  @relation(fields: [utilisateurId], references: [id])
+}
