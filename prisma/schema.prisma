@@ -1,137 +1,157 @@
-// Schéma Prisma de GestiO (PostgreSQL hébergé sur Neon)
-// Il reprend le diagramme de classes : 8 modèles et 5 énumérations.
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
-enum Role {
-  RESPONSABLE
-  COACH
-}
-
-enum Filiere {
+enum FiliereSalle {
   DEVELOPPEMENT_WEB
   MARKETING_DIGITAL
   DIGITAL_CREATOR
+
+  @@map("filiere_salle")
+}
+
+enum RoleUtilisateur {
+  RESPONSABLE
+  COACH
+
+  @@map("role_utilisateur")
 }
 
 enum EtatOrdinateur {
   EN_SERVICE
   INDISPONIBLE
-}
 
-enum StatutEmprunt {
-  EN_COURS
-  CLOTURE
+  @@map("etat_ordinateur")
 }
 
 enum EtatRetour {
   CORRECT
   ABIME
+
+  @@map("etat_retour")
 }
 
-model Utilisateur {
-  id           String         @id @default(cuid())
-  nom          String
-  email        String         @unique
-  motDePasse   String // haché (bcrypt)
-  role         Role           @default(COACH)
-  actif        Boolean        @default(true)
-  creeLe       DateTime       @default(now())
-  salles       Salle[]        @relation("CoachDeSalle")
-  empruntsAutorises Emprunt[] @relation("AutorisePar")
-  empruntsRecus     Emprunt[] @relation("RecuPar")
-  journal      JournalAudit[]
+enum StatutEmprunt {
+  EN_COURS
+  CLOTURE
+
+  @@map("statut_emprunt")
 }
 
 model Salle {
-  id         String        @id @default(cuid())
-  nom        String        @unique
-  filiere    Filiere
-  coachId    String?
-  coach      Utilisateur?  @relation("CoachDeSalle", fields: [coachId], references: [id])
-  apprenants Apprenant[]
+  id           String        @id @default(uuid()) @db.Uuid @map("id_salle")
+  nom          String        @unique @db.VarChar(50) @map("nom_salle")
+  filiere      FiliereSalle  @map("filiere_salle")
+  coach        Utilisateur?  @relation("CoachSalle")
+  apprenants   Apprenant[]
   affectations Affectation[]
+
+  @@map("salle")
+}
+
+model Utilisateur {
+  id                String        @id @default(uuid()) @db.Uuid @map("id_utilisateur")
+  nom               String        @db.VarChar(100) @map("nom_utilisateur")
+  email             String        @unique @db.VarChar(150) @map("email_utilisateur")
+  motDePasseHache   String        @db.VarChar(255) @map("mdp_hache")
+  role              RoleUtilisateur @map("role_utilisateur")
+  salleGereeId      String?       @unique @db.Uuid @map("id_salle_geree")
+  salleGeree        Salle?        @relation("CoachSalle", fields: [salleGereeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  empruntsAutorises Emprunt[]     @relation("EmpruntAutorisePar")
+  retoursEnregistres Emprunt[]    @relation("EmpruntRecuPar")
+  entreesAudit      JournalAudit[]
+
+  @@map("utilisateur")
 }
 
 model Apprenant {
-  id        String    @id @default(cuid())
-  matricule String    @unique
-  nom       String
-  email     String?
-  telephone String?
-  actif     Boolean   @default(true)
-  salleId   String
-  salle     Salle     @relation(fields: [salleId], references: [id])
+  id        String    @id @default(uuid()) @db.Uuid @map("id_apprenant")
+  nom       String    @db.VarChar(50) @map("nom_apprenant")
+  prenom    String    @db.VarChar(50) @map("prenom_apprenant")
+  salleId   String    @db.Uuid @map("id_salle")
+  salle     Salle     @relation(fields: [salleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   emprunts  Emprunt[]
+
+  @@index([salleId])
+  @@map("apprenant")
 }
 
 model Ordinateur {
-  id            String         @id @default(cuid())
-  codeInventaire String        @unique
-  numeroSerie   String?        @unique
-  marque        String?
-  modele        String?
-  description   String?
-  etat          EtatOrdinateur @default(EN_SERVICE)
-  enMaintenance Boolean        @default(false)
-  observations  String?
-  affectations  Affectation[]
-  emprunts      Emprunt[]
+  id              String           @id @default(uuid()) @db.Uuid @map("id_ordinateur")
+  codeInventaire  String           @unique @db.VarChar(50) @map("code_inventaire")
+  description     String?          @db.VarChar(255) @map("description_ord")
+  etat            EtatOrdinateur   @default(EN_SERVICE) @map("etat_ordinateur")
+  numeroSerie     String           @unique @db.VarChar(50) @map("numero_serie")
+  marque          String           @db.VarChar(50) @map("marque")
+  modele          String           @db.VarChar(100) @map("modele")
+  etatPhysique    String           @db.VarChar(100) @map("etat_physique")
+  configuration   String?          @db.VarChar(255) @map("configuration")
+  observations    String?          @db.VarChar(255) @map("observations")
+  affectations    Affectation[]
+  emprunts        Emprunt[]
+
+  @@map("ordinateur")
 }
 
-// Période pendant laquelle un ordinateur est affecté à une salle
 model Affectation {
-  id           String     @id @default(cuid())
-  ordinateurId String
-  salleId      String
-  debut        DateTime   @default(now())
-  fin          DateTime?
-  ordinateur   Ordinateur @relation(fields: [ordinateurId], references: [id])
-  salle        Salle      @relation(fields: [salleId], references: [id])
+  id             String      @id @default(uuid()) @db.Uuid @map("id_affectation")
+  dateDebut      DateTime    @default(now()) @db.Timestamptz(3) @map("date_debut_affect")
+  dateFin        DateTime?   @db.Timestamptz(3) @map("date_fin_affect")
+  ordinateurId   String      @db.Uuid @map("id_ordinateur")
+  salleId        String      @db.Uuid @map("id_salle")
+  ordinateur     Ordinateur  @relation(fields: [ordinateurId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  salle          Salle       @relation(fields: [salleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([salleId])
+  @@map("affectation")
 }
 
 model Emprunt {
-  id             String        @id @default(cuid())
-  apprenantId    String
-  ordinateurId   String
-  autoriseParId  String
-  recuParId      String?
-  dateEmprunt    DateTime      @default(now())
-  retourPrevu    DateTime
-  dateRetour     DateTime?
-  motif          String?
-  accessoires    String? // ex. chargeur, housse
-  statut         StatutEmprunt @default(EN_COURS)
-  etatRetour     EtatRetour?
-  apprenant      Apprenant     @relation(fields: [apprenantId], references: [id])
-  ordinateur     Ordinateur    @relation(fields: [ordinateurId], references: [id])
-  autorisePar    Utilisateur   @relation("AutorisePar", fields: [autoriseParId], references: [id])
-  recuPar        Utilisateur?  @relation("RecuPar", fields: [recuParId], references: [id])
+  id                    String          @id @default(uuid()) @db.Uuid @map("id_emprunt")
+  dateHeureEmprunt      DateTime        @default(now()) @db.Timestamptz(3) @map("date_heure_emprunt")
+  dateHeurePrevue       DateTime        @db.Timestamptz(3) @map("date_heure_prevue")
+  dateHeureRetour       DateTime?       @db.Timestamptz(3) @map("date_heure_retour")
+  etatRetour            EtatRetour?     @map("etat_retour")
+  remarqueRetour        String?         @db.VarChar(255) @map("remarque_retour")
+  accessoiresRemis      String?         @db.VarChar(255) @map("accessoires_remis")
+  statut                StatutEmprunt   @default(EN_COURS) @map("statut_emprunt")
+  apprenantId           String          @db.Uuid @map("id_apprenant")
+  ordinateurId          String          @db.Uuid @map("id_ordinateur")
+  autoriseParId         String          @db.Uuid @map("id_utilisateur_autorisation")
+  recuParId             String?         @db.Uuid @map("id_utilisateur_reception")
+  apprenant             Apprenant       @relation(fields: [apprenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  ordinateur            Ordinateur      @relation(fields: [ordinateurId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  autorisePar           Utilisateur     @relation("EmpruntAutorisePar", fields: [autoriseParId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  recuPar               Utilisateur?    @relation("EmpruntRecuPar", fields: [recuParId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  @@index([apprenantId, statut])
-  @@index([ordinateurId, statut])
+  @@index([apprenantId])
+  @@index([ordinateurId])
+  @@index([autoriseParId])
+  @@index([recuParId])
+  @@map("emprunt")
 }
 
 model Parametre {
-  id    String @id @default(cuid())
-  cle   String @unique // ex. duree_pret_jours, heure_limite, rappel_jours
-  valeur String
+  id        String  @id @default(uuid()) @db.Uuid @map("id_parametre")
+  cle       String  @unique @db.VarChar(50) @map("cle_parametre")
+  valeur    String  @db.VarChar(100) @map("valeur_parametre")
+
+  @@map("parametre")
 }
 
 model JournalAudit {
-  id            String       @id @default(cuid())
-  date          DateTime     @default(now())
-  action        String // ex. EMPRUNT_CREE, RESTITUTION, MODIFICATION
-  entite        String
-  entiteId      String?
-  utilisateurId String
-  utilisateur   Utilisateur  @relation(fields: [utilisateurId], references: [id])
+  id              String      @id @default(uuid()) @db.Uuid @map("id_journal")
+  action          String      @db.VarChar(100) @map("action_journal")
+  cible           String      @db.VarChar(255) @map("cible_journal")
+  dateHeure       DateTime    @default(now()) @db.Timestamptz(3) @map("date_heure_log")
+  utilisateurId   String      @db.Uuid @map("id_utilisateur")
+  utilisateur     Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([utilisateurId])
+  @@map("journal_audit")
 }

@@ -1,13 +1,22 @@
-import Link from "next/link";
-import { FiLogOut, FiUser } from "react-icons/fi";
+import { FiBell, FiChevronDown, FiChevronRight } from "react-icons/fi";
 
 export default function Topbar() {
   return (
-    <header className="flex items-center justify-between border-b bg-white px-6 py-3">
-      <p className="text-sm text-slate-500">Campus de Libreville</p>
-      <div className="flex items-center gap-4 text-sm">
-        <span className="flex items-center gap-2"><FiUser /> Responsable campus (démo)</span>
-        <Link href="/login" className="flex items-center gap-1 text-slate-500 hover:text-red-600"><FiLogOut /> Quitter</Link>
+    <header className="sticky top-0 z-20 flex h-[59px] items-center justify-between border-b border-[#e5ebed] bg-white px-6">
+      <div className="flex items-center gap-4 text-[10px]">
+        <span className="font-semibold text-[#243e44]">École 241</span>
+        <FiChevronRight className="text-[#9babad]" />
+        <span className="text-[#7a8e92]">Gestion du matériel</span>
+      </div>
+      <div className="flex items-center gap-4 text-[#496168]">
+        <button className="flex h-8 min-w-[180px] items-center justify-between rounded-md bg-[#f3f6f7] px-3 text-[10px]" type="button">
+          Toutes les salles <FiChevronDown className="ml-3 text-[#87999d]" />
+        </button>
+        <button aria-label="Notifications" className="text-[15px]" type="button">
+          <FiBell />
+        </button>
+        <span className="h-6 border-l border-[#e2e8e9]" />
+        <span className="text-[10px] font-semibold">NM</span>
       </div>
     </header>
   );

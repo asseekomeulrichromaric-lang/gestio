@@ -1,4 +1,37 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body { @apply bg-slate-50 text-slate-800 antialiased; }
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-[#f3f6f7] text-[#213d43] antialiased;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+.auth-input {
+  @apply mt-2 h-9 w-full rounded-md border border-[#dce5e7] bg-white px-3 text-[11px] text-[#29434a] outline-none transition;
+}
+
+.auth-input:focus {
+  @apply border-[#0b856c] ring-2 ring-[#0b856c]/10;
+}
+
+.inventory-input {
+  @apply mt-2 h-9 w-full rounded-md border border-[#dce5e7] bg-white px-3 text-[11px] text-[#29434a] outline-none transition;
+}
+
+.inventory-input:focus {
+  @apply border-[#0b856c] ring-2 ring-[#0b856c]/10;
+}

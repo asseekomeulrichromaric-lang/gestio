@@ -1,38 +1,59 @@
 import Link from "next/link";
-import { FiMail, FiLock } from "react-icons/fi";
+import AuthShell from "@/components/AuthShell";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-screen md:grid-cols-2">
-      <section className="hidden flex-col justify-between bg-brand-900 p-12 text-white md:flex">
-        <p className="text-2xl font-bold">Gesti<span className="text-brand-500">O</span></p>
-        <div>
-          <h2 className="text-4xl font-semibold leading-tight">Moins de suivi manuel.<br />Plus de possibilités.</h2>
-          <p className="mt-4 max-w-md text-emerald-100">Suivez en temps réel les ordinateurs prêtés aux apprenants de l'École 241.</p>
+    <AuthShell>
+      <p className="text-[9px] font-bold text-[#0b856c]">GESTION DES EMPRUNTS</p>
+      <h1 className="mt-6 text-[25px] font-semibold tracking-[-0.4px] text-[#203c42]">
+        Bienvenue dans votre espace
+      </h1>
+      <p className="mt-2 text-[11px] text-[#7b8f94]">Connectez-vous avec votre compte École 241.</p>
+
+      <div className="mt-11 space-y-6">
+        <label className="block text-[10px] font-semibold text-[#29434a]">
+          Adresse e-mail professionnelle
+          <input
+            className="auth-input"
+            type="email"
+            autoComplete="username"
+            placeholder="nadia.minko@ecole241.org"
+          />
+        </label>
+
+        <label className="block text-[10px] font-semibold text-[#29434a]">
+          Mot de passe
+          <PasswordInput />
+        </label>
+
+        <div className="flex items-center justify-between text-[9px] text-[#758a8e]">
+          <label className="flex items-center gap-2">
+            <input className="h-3 w-3 accent-[#0b856c]" type="checkbox" defaultChecked />
+            Rester connecté
+          </label>
+          <Link className="font-semibold text-[#0b856c] hover:underline" href="/forgot-password">
+            Mot de passe oublié ?
+          </Link>
         </div>
-        <p className="text-xs text-emerald-200">Ogooué Labs · École 241 · Libreville</p>
-      </section>
-      <section className="flex items-center justify-center p-8">
-        <form className="w-full max-w-sm space-y-5">
-          <div>
-            <h1 className="text-2xl font-semibold">Connexion</h1>
-            <p className="text-sm text-slate-500">Accédez à votre espace de gestion.</p>
-          </div>
-          <label className="block text-sm">Adresse e-mail professionnelle
-            <span className="mt-1 flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><FiMail className="text-slate-400" /><input type="email" placeholder="prenom.nom@ecole241.ga" className="w-full outline-none" /></span>
-          </label>
-          <label className="block text-sm">Mot de passe
-            <span className="mt-1 flex items-center gap-2 rounded-lg border bg-white px-3 py-2"><FiLock className="text-slate-400" /><input type="password" placeholder="••••••••••••" className="w-full outline-none" /></span>
-          </label>
-          <div className="flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" /> Rester connecté</label>
-            <a href="#" className="text-brand-600 hover:underline">Mot de passe oublié ?</a>
-          </div>
-          {/* Version statique : le bouton mène directement au tableau de bord */}
-          <Link href="/dashboard" className="block rounded-lg bg-brand-600 py-2.5 text-center font-medium text-white hover:bg-brand-700">Se connecter</Link>
-          <p className="text-center text-xs text-slate-400">Version de démonstration : l'authentification sera ajoutée ensuite.</p>
-        </form>
-      </section>
-    </main>
+        <Link
+          className="flex h-9 w-full items-center justify-center rounded-md bg-[#0b856c] text-[10px] font-semibold text-white transition hover:bg-[#08745e]"
+          href="/dashboard"
+        >
+          Se connecter <span className="ml-1">→</span>
+        </Link>
+      </div>
+
+      <p className="mt-5 text-center text-[9px] text-[#7b8f94]">
+        Accès réservé au personnel autorisé de l’École 241.
+      </p>
+
+      <div className="mt-12 rounded-md bg-[#f1f4f5] px-4 py-4">
+        <p className="text-[9px] font-semibold text-[#29434a]">Un accès sécurisé, un suivi responsable</p>
+        <p className="mt-2 text-[9px] leading-4 text-[#71868b]">
+          Vos actions sont enregistrées pour garantir la traçabilité du matériel.
+        </p>
+      </div>
+    </AuthShell>
   );
 }
